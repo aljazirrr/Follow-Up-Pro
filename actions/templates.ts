@@ -5,21 +5,20 @@ import { prisma } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { templateSchema } from "@/lib/validators";
 import { assertCanCustomizeTemplates, PlanLimitError } from "@/lib/plan-limits";
-import { DEFAULT_TEMPLATES } from "@/emails/defaults";
-import { INDUSTRY_DEFAULTS } from "@/lib/industry-defaults";
+import { getIndustryConfig } from "@/lib/industry-defaults-nl";
 import { getDictionary, getLocale } from "@/lib/i18n";
 
 type ActionResult = { ok: true; id?: string } | { ok: false; error: string };
 
+// Defaults follow the user's industry and the language currently shown in the UI,
+// so "reset" and the custom-template check compare against the right text.
 async function getDefaultTemplates(userId: string) {
   const user = await prisma.user.findUnique({
     where: { id: userId },
     select: { industry: true },
   });
-  if (user?.industry && INDUSTRY_DEFAULTS[user.industry]) {
-    return INDUSTRY_DEFAULTS[user.industry].templates;
-  }
-  return DEFAULT_TEMPLATES;
+  const config = getIndustryConfig(user?.industry ?? "OTHER", getLocale());
+  return config?.templates ?? [];
 }
 
 export async function upsertTemplate(formData: FormData): Promise<ActionResult> {

@@ -3,7 +3,8 @@
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/db";
 import { registerSchema } from "@/lib/validators";
-import { DEFAULT_TEMPLATES } from "@/emails/defaults";
+import { getIndustryConfig } from "@/lib/industry-defaults-nl";
+import { getLocale } from "@/lib/i18n";
 
 type ActionResult = { ok: true } | { ok: false; error: string };
 
@@ -17,6 +18,9 @@ export async function registerUser(formData: FormData): Promise<ActionResult> {
   const existing = await prisma.user.findUnique({ where: { email } });
   if (existing) return { ok: false, error: "Email is already registered" };
 
+  const locale = getLocale();
+  const templates = getIndustryConfig("OTHER", locale)?.templates ?? [];
+
   const hashedPassword = await bcrypt.hash(password, 10);
   await prisma.user.create({
     data: {
@@ -24,9 +28,10 @@ export async function registerUser(formData: FormData): Promise<ActionResult> {
       hashedPassword,
       ownerName,
       name: ownerName,
+      locale,
       subscription: { create: { plan: "FREE" } },
       templates: {
-        create: DEFAULT_TEMPLATES.map((t) => ({
+        create: templates.map((t) => ({
           type: t.type,
           name: t.name,
           subject: t.subject,

@@ -13,6 +13,9 @@
  *
  * Contact status is derived and persisted after every job transition.
  * Overdue is computed at read time (PENDING + dueDate < now).
+ *
+ * Task texts follow the user's stored `locale`, so they do not depend on a
+ * request cookie (works for background jobs too).
  */
 
 import type { PrismaClient, Job, JobStatus } from "@prisma/client";
@@ -51,7 +54,9 @@ const TEXTS = {
   },
 } as const;
 
-function taskTexts() {
+function taskTexts(userLocale?: string | null) {
+  if (userLocale === "nl") return TEXTS.nl;
+  if (userLocale === "en") return TEXTS.en;
   try {
     return TEXTS[getLocale()];
   } catch {
@@ -97,15 +102,15 @@ export async function onJobStatusChange(
   newStatus: JobStatus
 ): Promise<Job> {
   const now = new Date();
-  const txt = taskTexts();
 
-  // Fetch user settings for configurable delays
+  // Fetch user settings for configurable delays and language
   const user = await tx.user.findUnique({
     where: { id: job.userId },
-    select: { quoteFollowUpDays: true, reviewRequestDays: true },
+    select: { quoteFollowUpDays: true, reviewRequestDays: true, locale: true },
   });
   const quoteFollowUpDays = user?.quoteFollowUpDays ?? 2;
   const reviewRequestDays = user?.reviewRequestDays ?? 1;
+  const txt = taskTexts(user?.locale);
 
   log("automation", "job_status_change", { jobId: job.id, from: job.status, to: newStatus });
 

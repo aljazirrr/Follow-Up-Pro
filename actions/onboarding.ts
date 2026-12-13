@@ -18,7 +18,8 @@ export async function completeOnboarding(industry: string): Promise<ActionResult
   }
 
   const user = await requireUser();
-  const config = getIndustryConfig(industry, getLocale());
+  const locale = getLocale();
+  const config = getIndustryConfig(industry, locale);
   if (!config) return { ok: false, error: "Unknown industry" };
 
   await prisma.$transaction(async (tx) => {
@@ -26,6 +27,7 @@ export async function completeOnboarding(industry: string): Promise<ActionResult
       where: { id: user.id },
       data: {
         industry: industry as Industry,
+        locale,
         onboardingCompleted: true,
         quoteFollowUpDays: config.quoteFollowUpDays,
         reviewRequestDays: config.reviewRequestDays,
