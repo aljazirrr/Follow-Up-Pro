@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Wrench, Car, Scissors, Settings2, Briefcase } from "lucide-react";
+import { Wrench, Car, Scissors, Settings2, Briefcase, Flame } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -16,7 +16,10 @@ type IndustryOption = {
   icon: LucideIcon;
 };
 
+type IndustryLabel = { label: string; desc: string };
+
 const INDUSTRIES: IndustryOption[] = [
+  { key: "METAL", icon: Flame },
   { key: "INSTALLER", icon: Wrench },
   { key: "DETAILER", icon: Car },
   { key: "SALON", icon: Scissors },
@@ -24,13 +27,26 @@ const INDUSTRIES: IndustryOption[] = [
   { key: "OTHER", icon: Briefcase },
 ];
 
+const EXTRA_LABELS: Record<string, { nl: IndustryLabel; en: IndustryLabel }> = {
+  METAL: {
+    nl: {
+      label: "Lassen en metaalbewerking",
+      desc: "Lasbedrijf, constructiewerk, montage of zzp'er in de metaal.",
+    },
+    en: {
+      label: "Welding and metalwork",
+      desc: "Welding shop, fabrication, assembly or freelance metalworker.",
+    },
+  },
+};
+
 export function IndustryPicker() {
   const router = useRouter();
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
   const [selected, setSelected] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
-  const labels = t.onboarding.industries;
+  const labels = t.onboarding.industries as unknown as Record<string, IndustryLabel>;
 
   async function onContinue() {
     if (!selected) return;
@@ -50,7 +66,8 @@ export function IndustryPicker() {
     <div className="space-y-6">
       <div className="grid gap-3 sm:grid-cols-2">
         {INDUSTRIES.map(({ key, icon: Icon }) => {
-          const industry = labels[key as keyof typeof labels];
+          const industry = labels[key] ?? EXTRA_LABELS[key]?.[locale] ?? EXTRA_LABELS[key]?.en;
+          if (!industry) return null;
           return (
             <Card
               key={key}
