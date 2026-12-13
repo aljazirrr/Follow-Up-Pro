@@ -3,13 +3,14 @@
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
-import { INDUSTRY_DEFAULTS } from "@/lib/industry-defaults";
+import { getIndustryConfig } from "@/lib/industry-defaults-nl";
+import { getLocale } from "@/lib/i18n";
 import { setMilestoneOnce } from "@/lib/activation";
 import type { Industry } from "@prisma/client";
 
 type ActionResult = { ok: true } | { ok: false; error: string };
 
-const VALID_INDUSTRIES = new Set(["INSTALLER", "DETAILER", "SALON", "REPAIR", "OTHER"]);
+const VALID_INDUSTRIES = new Set(["INSTALLER", "DETAILER", "SALON", "REPAIR", "OTHER", "METAL"]);
 
 export async function completeOnboarding(industry: string): Promise<ActionResult> {
   if (!VALID_INDUSTRIES.has(industry)) {
@@ -17,7 +18,7 @@ export async function completeOnboarding(industry: string): Promise<ActionResult
   }
 
   const user = await requireUser();
-  const config = INDUSTRY_DEFAULTS[industry];
+  const config = getIndustryConfig(industry, getLocale());
   if (!config) return { ok: false, error: "Unknown industry" };
 
   await prisma.$transaction(async (tx) => {
